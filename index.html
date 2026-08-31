@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="A documented multi-agent financial deal review workflow built in Lyzr SuperFlow." />
+    <title>Financial Deal Review Pipeline</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="#top" aria-label="Financial Deal Review Pipeline home">
+        <span class="brand-mark">FD</span>
+        <span>Financial Deal Review</span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <a href="#architecture">Architecture</a>
+        <a href="#workflow">Workflow</a>
+        <a href="#rules">Rulesets</a>
+        <a href="#testing">Test it</a>
+      </nav>
+    </header>
+
+    <main id="top">
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">LYZR SUPERFLOW · MULTI-AGENT DEMO</p>
+          <h1>Route each financial deal to the right specialist review.</h1>
+          <p class="hero-text">A structured, conservative workflow for synthetic loan, insurance, and investment documents. It classifies the document, extracts type-specific terms, retrieves the matching compliance rules, flags risk, and routes the case without making a binding financial decision.</p>
+          <div class="hero-actions">
+            <a class="button primary" href="#workflow">Explore the workflow</a>
+            <a class="button secondary" href="#testing">Run the test cases</a>
+          </div>
+        </div>
+        <aside class="hero-card" aria-label="Workflow at a glance">
+          <p class="card-label">AT A GLANCE</p>
+          <dl>
+            <div><dt>Deal types</dt><dd>Loan · Insurance · Investment</dd></div>
+            <div><dt>Analysis agents</dt><dd>10 specialist roles</dd></div>
+            <div><dt>Human oversight</dt><dd>Unknown and high-risk cases</dd></div>
+            <div><dt>Knowledge</dt><dd>3 versioned RAG rulesets</dd></div>
+          </dl>
+        </aside>
+      </section>
+
+      <section class="statement" aria-label="Project scope">
+        <p><strong>Training prototype:</strong> all rules and sample documents are synthetic. “Approve” means route to the next workflow stage, never approve a loan, bind insurance, or execute an investment.</p>
+      </section>
+
+      <section id="architecture" class="section">
+        <div class="section-heading">
+          <p class="eyebrow">01 · ARCHITECTURE</p>
+          <h2>One intake, three specialist branches, one governed outcome.</h2>
+          <p>The Intake Agent is the source of truth for document type. A Switch sends the case down exactly one branch, and a Merge reunifies the completed risk assessment before final routing.</p>
+        </div>
+        <div class="flow-shell">
+          <div class="flow-row intake-row">
+            <article class="node platform"><span>1</span><h3>Trigger</h3><p>Upload a PDF.</p></article>
+            <i class="arrow" aria-hidden="true">→</i>
+            <article class="node platform"><span>2</span><h3>Parse Document</h3><p>Extract raw text.</p></article>
+            <i class="arrow" aria-hidden="true">→</i>
+            <article class="node transform"><span>3</span><h3>Normalize Input</h3><p>Create the agent <code>input</code>.</p></article>
+            <i class="arrow" aria-hidden="true">→</i>
+            <article class="node agent"><span>4</span><h3>Intake &amp; Classify</h3><p>Classify conservatively.</p></article>
+            <i class="arrow" aria-hidden="true">→</i>
+            <article class="node platform"><span>5</span><h3>Type Switch</h3><p>Route exact match.</p></article>
+          </div>
+          <div class="branch-grid">
+            <article class="branch loan">
+              <div class="branch-title"><span>Loan</span><small>CASE 0</small></div>
+              <p>Term extraction → Loan compliance RAG → Loan risk</p>
+              <ul><li>APR / usury cap</li><li>Required disclosures</li><li>KYC and fair-lending evidence</li></ul>
+            </article>
+            <article class="branch insurance">
+              <div class="branch-title"><span>Insurance</span><small>CASE 1</small></div>
+              <p>Term extraction → Insurance compliance RAG → Insurance risk</p>
+              <ul><li>Coverage and exclusions</li><li>Rating-factor evidence</li><li>Non-discrimination check</li></ul>
+            </article>
+            <article class="branch investment">
+              <div class="branch-title"><span>Investment</span><small>CASE 2</small></div>
+              <p>Term extraction → Investment compliance RAG → Investment risk</p>
+              <ul><li>Accredited investor evidence</li><li>Valuation disclosure</li><li>Conflicts disclosure</li></ul>
+            </article>
+          </div>
+          <div class="flow-row outcome-row">
+            <article class="node merge"><span>6</span><h3>Merge</h3><p>Append the one active branch.</p></article>
+            <i class="arrow" aria-hidden="true">→</i>
+            <article class="node transform"><span>7</span><h3>Prepare Decision</h3><p>Pack the risk assessment.</p></article>
+            <i class="arrow" aria-hidden="true">→</i>
+            <article class="node agent"><span>8</span><h3>Deal Coordinator</h3><p>Apply routing policy.</p></article>
+            <i class="arrow" aria-hidden="true">→</i>
+            <article class="node platform"><span>9</span><h3>Decision Switch</h3><p>Route outcome.</p></article>
+          </div>
+          <div class="unknown-path"><strong>Unknown or fallback:</strong> Prepare Unknown Triage Input → Unknown Document Triage Agent → Wait for Approval</div>
+        </div>
+      </section>
+
+      <section id="workflow" class="section split-section">
+        <div class="section-heading">
+          <p class="eyebrow">02 · WORKFLOW BUILD</p>
+          <h2>Node-by-node build sequence.</h2>
+          <p>Use this order in SuperFlow. Keeping every cross-agent handoff explicit avoids the common problem where an agent receives a file URL or status field instead of the previous agent’s structured result.</p>
+        </div>
+        <ol class="step-list">
+          <li><strong>Parse and normalize.</strong> Pass <code>full_text</code> into a Code or Set node that exposes a recognized <code>input</code> field for the Intake Agent.</li>
+          <li><strong>Classify once.</strong> The Intake Agent returns <code>output.document_type</code> as <code>loan</code>, <code>insurance</code>, <code>investment</code>, or <code>unknown</code>.</li>
+          <li><strong>Switch by exact value.</strong> Map each value to only its matching specialist branch. Send <code>unknown</code> and fallback directly to human triage.</li>
+          <li><strong>Extract cited terms.</strong> Each extractor returns a narrow type-specific JSON object: terms, source snippets, missing fields, and notes.</li>
+          <li><strong>Pack the compliance handoff.</strong> Convert the extractor output to a JSON string such as <code>loan_extraction_json</code>; make this the compliance agent’s authoritative input.</li>
+          <li><strong>Evaluate the RAG ruleset.</strong> Each compliance agent retrieves only its dedicated knowledge base and returns evaluated rules plus violations.</li>
+          <li><strong>Prepare and assess risk.</strong> The risk agent uses the extraction and compliance findings to produce risk flags, a risk level, human-review status, and a concise summary.</li>
+          <li><strong>Merge and route.</strong> Append the active branch, pack <code>risk_assessment</code>, then let the Deal Coordinator return a routing decision.</li>
+          <li><strong>Complete the decision path.</strong> Connect approved cases to the next-stage No-Op and human-review outcomes to Wait for Approval. Optionally merge all terminal outcomes into one final status object.</li>
+        </ol>
+      </section>
+
+      <section id="rules" class="section">
+        <div class="section-heading">
+          <p class="eyebrow">03 · RAG COMPLIANCE</p>
+          <h2>Dedicated rulesets keep the compliance scope narrow.</h2>
+          <p>Each ruleset is a separate synthetic knowledge-base document. This lets a compliance team version the rules independently of agent prompts and prevents cross-domain rule leakage.</p>
+        </div>
+        <div class="rules-grid">
+          <article class="rules-card loan"><h3>Loan ruleset</h3><p class="rule-id">LOAN-001 · Critical</p><p>APR may not exceed 36.00%.</p><p class="rule-id">LOAN-002 · High</p><p>Required economic disclosures.</p><p class="rule-id">LOAN-003 · High</p><p>KYC reference for material loans.</p><p class="rule-id">LOAN-005 · Critical</p><p>Fair-lending review evidence.</p></article>
+          <article class="rules-card insurance"><h3>Insurance ruleset</h3><p class="rule-id">INS-001 · High</p><p>Coverage, period, exclusions, and stated price disclosures.</p><p class="rule-id">INS-002 · Critical</p><p>Documented rating-factor and non-discrimination evidence.</p></article>
+          <article class="rules-card investment"><h3>Investment ruleset</h3><p class="rule-id">INV-001 · Critical</p><p>Accredited-investor confirmation where applicable.</p><p class="rule-id">INV-002 · High</p><p>Investment amount and valuation disclosure.</p><p class="rule-id">INV-003 · High</p><p>Conflicts-of-interest disclosure.</p></article>
+        </div>
+      </section>
+
+      <section class="section decision-section">
+        <div class="section-heading">
+          <p class="eyebrow">04 · GOVERNED ROUTING</p>
+          <h2>The coordinator routes; it does not make a transaction decision.</h2>
+        </div>
+        <div class="decision-grid">
+          <article><span class="decision-dot green"></span><h3>Approve</h3><p>Low risk, no human review required. The case advances to the next workflow stage.</p></article>
+          <article><span class="decision-dot amber"></span><h3>Approve with conditions</h3><p>Conditions must be documented before the next-stage review.</p></article>
+          <article><span class="decision-dot red"></span><h3>Escalate to human</h3><p>Critical or high risk, material gaps, or unknown classification require reviewer action.</p></article>
+          <article><span class="decision-dot slate"></span><h3>Reject</h3><p>Reserved for an explicit upstream or human determination, never generated only from risk.</p></article>
+        </div>
+      </section>
+
+      <section id="testing" class="section testing-section">
+        <div class="section-heading">
+          <p class="eyebrow">05 · TESTING</p>
+          <h2>Test one path at a time before testing the complete flow.</h2>
+          <p>Use synthetic sample PDFs so every expected outcome can be inspected safely. Review each node output, especially the fields passed into an AI Agent.</p>
+        </div>
+        <div class="test-grid">
+          <article><span class="test-tag loan">LOAN</span><h3>High-rate term loan</h3><p>Expected: critical risk and escalation because 39.50% APR exceeds the synthetic 36% cap; KYC and fair-lending evidence are also missing.</p><code>02_redwood_high_rate_term_loan.pdf</code></article>
+          <article><span class="test-tag insurance">INSURANCE</span><h3>Cyber policy</h3><p>Expected: low risk and standard routing when coverage, exclusions, rating factors, and non-discrimination evidence are present.</p><code>03_northbridge_cyber_insurance_policy.pdf</code></article>
+          <article><span class="test-tag investment">INVESTMENT</span><h3>Convertible note</h3><p>Expected: low risk and standard routing when investor eligibility, valuation, and conflict disclosures are present.</p><code>04_silver_quay_convertible_note_term_sheet.pdf</code></article>
+          <article><span class="test-tag unknown">UNKNOWN</span><h3>Non-deal document</h3><p>Expected: conservative unknown classification and human triage, with no specialist branch run.</p><code>05_asterfield_services_invoice_unknown.pdf</code></article>
+        </div>
+      </section>
+
+      <section class="cta-section">
+        <p class="eyebrow">NEXT STEP</p>
+        <h2>Use the implementation guide to rebuild or present the workflow.</h2>
+        <p>The companion Word guide documents the agent roles, data contracts, RAG setup, routing logic, and acceptance tests.</p>
+      </section>
+    </main>
+
+    <footer>
+      <p>Financial Deal Review Pipeline · Synthetic demonstration workflow · Built for Lyzr SuperFlow</p>
+    </footer>
+  </body>
+</html>
