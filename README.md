@@ -1,5 +1,7 @@
 # Financial Deal Review Pipeline
 
+https://vks1947.github.io/financial_deal_review/
+
 Static GitHub Pages documentation for a Lyzr SuperFlow prototype that reviews synthetic financial deal documents.
 
 ## What the site documents
